@@ -7,3 +7,5 @@
 .thinking .thinking-meter i{animation:thinking-scan 1.1s ease-in-out infinite alternate;transform-origin:left}@keyframes thinking-scan{from{transform:scaleX(.2)}to{transform:scaleX(.86)}}
 
 .plan-card{border:1px solid #c6eb8323;border-radius:5px;background:linear-gradient(140deg,#1a2018,#151914);padding:13px 15px;box-shadow:inset 0 1px #ffffff07}.plan-label{font:9px 'DM Mono',monospace;letter-spacing:.9px;color:#a5b48f}.plan-text{font:12px 'DM Sans',sans-serif;line-height:1.55;color:#d7ddcd;margin-top:7px;min-height:19px}.thinking .plan-card{border-color:#c6eb8350}.plan-text:empty:after{content:'Waiting for Gemini…';color:var(--muted)}
+
+.key-hint a{color:#c6eb83;text-decoration:none}.key-hint a:hover{text-decoration:underline}

@@ -2,10 +2,10 @@ services:
   - type: web
     name: harsh-chess
     runtime: node
-    buildCommand: ""
+    buildCommand: npm install --omit=dev
     startCommand: node server.mjs
     envVars:
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
-        value: gemini-4-hydrogen
+        value: gemini-3.5-flash-lite

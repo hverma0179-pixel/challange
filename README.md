@@ -7,7 +7,7 @@ A small website for playing chess against Gemini. The board validates every move
 1. Copy `.env.example` to `.env` and put your Google AI Studio key in `GEMINI_API_KEY`.
 2. Run `npm start` and open `http://localhost:3000`.
 
-No npm packages are needed. The chess rules library is loaded from jsDelivr in the browser.
+Run `npm install` once to install Stockfish.js. The chess rules library is loaded from jsDelivr in the browser.
 
 ## Deploy on Render
 
@@ -17,4 +17,6 @@ No npm packages are needed. The chess rules library is loaded from jsDelivr in t
 
 The app uses the `PORT` value supplied by Render. Keep the API key in Render's environment settings; never add it to `script.js` or commit `.env`.
 
-The model defaults to `gemini-4-hydrogen` with `low` thinking for faster moves. Gemini does all move selection and returns a short strategic plan; the next API request includes that plan for continuity. The browser only validates and plays the returned move. The prompt asks Gemini to check forcing moves, hanging pieces, king safety, material, center control, development, and the opponent's best reply. The five-second display is a response target, not a hard timeout: actual API latency depends on Google's service and network. Free-tier quotas and model availability are controlled by Google.
+The model defaults to `gemini-3.5-flash-lite` with `low` thinking and a small output budget for faster API replies. If Gemini returns an overload, quota, key, or network error, the website switches to Stockfish.js for the rest of that browser tab and stops sending Gemini requests. Stockfish runs in the browser using its 1.7 MB lite single-threaded WASM engine; no chess position is sent to another service. The five-second display is a response target, not a hard timeout: actual Gemini latency depends on Google's service and network.
+
+Stockfish.js 19.0.1 is distributed under GPL-3.0. Its browser engine files are served from the installed npm package. See the [Stockfish.js source and license](https://github.com/nmrugg/stockfish.js).

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10130f">
-  <meta name="description" content="Play chess against Gemini at its highest thinking setting. Made by Harsh.">
+  <meta name="description" content="Play chess against Gemini, with a free Stockfish engine ready when the API is busy. Made by Harsh.">
   <title>Harsh Chess — Made by Harsh</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,13 +16,13 @@
     <header class="topbar">
       <a class="brand" href="/" aria-label="Harsh Chess home"><span class="brand-mark">H</span><span>HARSH<span class="brand-light">CHESS</span></span></a>
       <span class="made-top">A CHESS MATCH, MADE BY HARSH</span>
-      <span class="model-pill"><i></i> GEMINI 4 · QUICK PLAY</span>
+      <span class="model-pill" id="model-pill"><i></i> GEMINI FLASH-LITE · FREE</span>
     </header>
 
     <section class="intro">
       <div class="eyebrow"><span></span> HUMAN VS MACHINE</div>
       <h1>Your move.<br><em>Harsh’s AI is ready.</em></h1>
-      <p>One opponent. No difficulty settings. Gemini thinks as hard as it can.</p>
+      <p>Fast free Gemini API play, with a chess-specialist engine ready if demand spikes.</p>
     </section>
 
     <section class="game-layout" aria-label="Chess game">
@@ -33,19 +33,19 @@
 
       <aside class="side-panel">
         <div class="opponent-card">
-          <div class="avatar">G<span>✦</span></div>
-          <div><div class="opponent-name">Gemini</div><div class="opponent-sub">Harsh’s chess opponent</div></div>
+          <div class="avatar" id="opponent-avatar">G<span>✦</span></div>
+          <div><div class="opponent-name" id="opponent-name">Gemini Flash-Lite</div><div class="opponent-sub" id="opponent-sub">Fast free API opponent</div></div>
           <div class="thinking-indicator" id="thinking-indicator" aria-label="Ready"><i></i><i></i><i></i></div>
         </div>
 
-        <div class="plan-card"><div class="plan-label">GEMINI'S STRATEGIC PLAN</div><div class="plan-text" id="plan-text">Its plan will appear after the first move.</div></div>
+        <div class="plan-card"><div class="plan-label" id="plan-label">GEMINI'S STRATEGIC PLAN</div><div class="plan-text" id="plan-text">Its plan will appear after the first move.</div></div>
 
         <div class="status-card"><div class="status-label">GAME STATUS <span class="response-goal">5 SEC RESPONSE GOAL</span></div><div class="status-main" id="status">Your turn</div><div class="status-note" id="status-note">Choose a white piece to begin.</div><div class="thinking-meter" id="thinking-meter" hidden><i></i></div><button class="retry" id="retry" hidden>↻ Ask Gemini again</button></div>
 
         <div class="moves-card"><div class="moves-heading"><span>MOVE HISTORY</span><span id="move-count">00</span></div><div class="moves-list" id="moves-list"><div class="empty-moves">Your game will appear here.</div></div></div>
 
         <button class="new-game" id="new-game"><span>↻</span> New game</button>
-        <p class="key-hint">Your moves are checked against chess rules.<br>Gemini’s reply may take a few seconds.</p>
+        <p class="key-hint">Your moves are checked against chess rules.<br>Fast free Gemini API, with <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noreferrer">Stockfish.js</a> as the free chess-engine fallback.</p>
       </aside>
     </section>
     <footer><span>MADE WITH CARE BY <b>HARSH</b></span><span>PLAY SMART. STAY CURIOUS.</span></footer>
