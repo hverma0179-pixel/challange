@@ -1,0 +1,108 @@
+import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
+
+const game = new Chess();
+const files = 'abcdefgh';
+const glyphs = { wk:'♔', wq:'♕', wr:'♖', wb:'♗', wn:'♘', wp:'♙', bk:'♚', bq:'♛', br:'♜', bb:'♝', bn:'♞', bp:'♟' };
+const board = document.querySelector('#board');
+const status = document.querySelector('#status');
+const note = document.querySelector('#status-note');
+const historyEl = document.querySelector('#moves-list');
+const turnEl = document.querySelector('#turn-indicator');
+const moveCount = document.querySelector('#move-count');
+const sidePanel = document.querySelector('.side-panel');
+const toast = document.querySelector('#toast');
+let selected = null;
+let targets = [];
+let lastMove = null;
+let waiting = false;
+let requestId = 0;
+let aiError = '';
+let toastTimer;
+
+function render() {
+  board.replaceChildren();
+  const rows = game.board();
+  for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
+    const squareName = `${files[col]}${8-row}`;
+    const piece = rows[row][col];
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = `square ${(row + col) % 2 ? 'dark' : 'light'}`;
+    button.setAttribute('role', 'gridcell'); button.setAttribute('aria-label', `${squareName}${piece ? ` ${piece.color === 'w' ? 'white' : 'black'} ${piece.type}` : ''}`);
+    if (selected === squareName) button.classList.add('selected');
+    if (targets.includes(squareName)) button.classList.add('legal');
+    if (lastMove?.includes(squareName)) button.classList.add('last-move');
+    if (piece) { const span = document.createElement('span'); span.className = `piece ${piece.color === 'w' ? 'white-piece' : 'black-piece'}`; span.textContent = glyphs[piece.color + piece.type]; button.append(span); }
+    if (col === 0) { const rank = document.createElement('span'); rank.className = 'coord rank'; rank.textContent = String(8-row); button.append(rank); }
+    if (row === 7) { const file = document.createElement('span'); file.className = 'coord file'; file.textContent = files[col]; button.append(file); }
+    button.addEventListener('click', () => onSquare(squareName)); board.append(button);
+  }
+  renderHistory(); renderStatus();
+}
+
+function onSquare(square) {
+  if (waiting || game.isGameOver() || game.turn() !== 'w') return;
+  if (selected && targets.includes(square)) {
+    const moving = game.get(selected);
+    const promotion = moving?.type === 'p' && square[1] === '8' ? 'q' : undefined;
+    const move = game.move({ from: selected, to: square, promotion });
+    lastMove = [move.from, move.to]; selected = null; targets = []; render();
+    if (!game.isGameOver()) requestAiMove();
+    return;
+  }
+  const piece = game.get(square);
+  if (piece?.color === 'w') { selected = square; targets = game.moves({ square, verbose: true }).map(move => move.to); }
+  else { selected = null; targets = []; }
+  render();
+}
+
+async function requestAiMove() {
+  const thisRequest = ++requestId;
+  aiError = ''; document.querySelector('#retry').hidden = true;
+  waiting = true; sidePanel.classList.add('thinking');
+  status.textContent = 'Gemini is thinking'; note.textContent = 'Searching for its strongest legal move…'; turnEl.textContent = 'GEMINI TO MOVE'; render();
+  try {
+    const legalMoves = game.moves({ verbose: true }).map(move => `${move.from}${move.to}${move.promotion || ''}`);
+    const history = game.history({ verbose: true }).map(move => `${move.from}${move.to}${move.promotion || ''}`);
+    const response = await fetch('/api/move', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fen: game.fen(), legalMoves, history }) });
+    const result = await response.json();
+    if (thisRequest !== requestId) return;
+    if (!response.ok) throw new Error(result.error || 'Gemini could not respond.');
+    const move = game.move({ from: result.move.slice(0,2), to: result.move.slice(2,4), promotion: result.move[4] || 'q' });
+    if (!move) throw new Error('Gemini returned a move that is not legal here.');
+    lastMove = [move.from, move.to];
+  } catch (error) {
+    if (thisRequest !== requestId) return;
+    aiError = error.message; document.querySelector('#retry').hidden = false;
+    showToast(error.message);
+  } finally {
+    if (thisRequest !== requestId) return;
+    waiting = false; sidePanel.classList.remove('thinking'); render();
+  }
+}
+
+function renderHistory() {
+  const history = game.history();
+  moveCount.textContent = String(Math.ceil(history.length / 2)).padStart(2, '0');
+  if (!history.length) { historyEl.innerHTML = '<div class="empty-moves">Your game will appear here.</div>'; return; }
+  historyEl.replaceChildren();
+  for (let i = 0; i < history.length; i += 2) {
+    const row = document.createElement('div'); row.className = 'move-row';
+    for (const value of [String(i/2 + 1).padStart(2,'0'), history[i], history[i+1] || '']) { const cell = document.createElement('span'); cell.textContent = value; cell.className = value.length === 2 && /^\d/.test(value) ? 'move-number' : 'move-san'; row.append(cell); }
+    historyEl.append(row);
+  }
+  historyEl.scrollTop = historyEl.scrollHeight;
+}
+
+function renderStatus() {
+  if (game.isCheckmate()) { status.textContent = game.turn() === 'w' ? 'Checkmate — Gemini wins' : 'Checkmate — you win!'; note.textContent = 'The game is over.'; turnEl.textContent = 'GAME OVER'; }
+  else if (game.isDraw()) { status.textContent = 'Draw'; note.textContent = 'The game is over.'; turnEl.textContent = 'GAME OVER'; }
+  else if (waiting) { status.textContent = 'Gemini is thinking'; note.textContent = 'Searching for its strongest legal move…'; turnEl.textContent = 'GEMINI TO MOVE'; }
+  else if (aiError && game.turn() === 'b') { status.textContent = 'Gemini needs another try'; note.textContent = aiError; turnEl.textContent = 'GEMINI TO MOVE'; }
+  else { status.textContent = game.isCheck() ? 'Check!' : 'Your turn'; note.textContent = game.isCheck() ? 'Your king is in check.' : 'Choose a white piece to move.'; turnEl.textContent = 'WHITE TO MOVE'; }
+}
+
+function showToast(message) { toast.textContent = message; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 4000); }
+
+document.querySelector('#retry').addEventListener('click', requestAiMove);
+document.querySelector('#new-game').addEventListener('click', () => { requestId++; aiError = ''; document.querySelector('#retry').hidden = true; game.reset(); selected = null; targets = []; lastMove = null; waiting = false; sidePanel.classList.remove('thinking'); render(); });
+render();

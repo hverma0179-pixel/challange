@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10130f">
+  <meta name="description" content="Play chess against Gemini at its highest thinking setting. Made by Harsh.">
+  <title>Harsh Chess — Made by Harsh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Harsh Chess home"><span class="brand-mark">H</span><span>HARSH<span class="brand-light">CHESS</span></span></a>
+      <span class="made-top">A CHESS MATCH, MADE BY HARSH</span>
+      <span class="model-pill"><i></i> GEMINI · HIGH THINKING</span>
+    </header>
+
+    <section class="intro">
+      <div class="eyebrow"><span></span> HUMAN VS MACHINE</div>
+      <h1>Your move.<br><em>Harsh’s AI is ready.</em></h1>
+      <p>One opponent. No difficulty settings. Gemini thinks as hard as it can.</p>
+    </section>
+
+    <section class="game-layout" aria-label="Chess game">
+      <div class="board-wrap">
+        <div class="board-frame"><div id="board" class="board" role="grid" aria-label="Chess board"></div></div>
+        <div class="board-caption"><span>YOU PLAY <b>WHITE</b></span><span id="turn-indicator">WHITE TO MOVE</span></div>
+      </div>
+
+      <aside class="side-panel">
+        <div class="opponent-card">
+          <div class="avatar">G<span>✦</span></div>
+          <div><div class="opponent-name">Gemini</div><div class="opponent-sub">Harsh’s chess opponent</div></div>
+          <div class="thinking-indicator" id="thinking-indicator" aria-label="Ready"><i></i><i></i><i></i></div>
+        </div>
+
+        <div class="status-card"><div class="status-label">GAME STATUS</div><div class="status-main" id="status">Your turn</div><div class="status-note" id="status-note">Choose a white piece to begin.</div><button class="retry" id="retry" hidden>↻ Ask Gemini again</button></div>
+
+        <div class="moves-card"><div class="moves-heading"><span>MOVE HISTORY</span><span id="move-count">00</span></div><div class="moves-list" id="moves-list"><div class="empty-moves">Your game will appear here.</div></div></div>
+
+        <button class="new-game" id="new-game"><span>↻</span> New game</button>
+        <p class="key-hint">Your moves are checked against chess rules.<br>Gemini’s reply may take a few seconds.</p>
+      </aside>
+    </section>
+    <footer><span>MADE WITH CARE BY <b>HARSH</b></span><span>PLAY SMART. STAY CURIOUS.</span></footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="script.js"></script>
+</body>
+</html>
