@@ -12,7 +12,7 @@ try {
   }
 } catch {}
 
-const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+const model = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
 
 const server = createServer(async (req, res) => {
@@ -25,19 +25,23 @@ const server = createServer(async (req, res) => {
         body += chunk;
         if (body.length > 100_000) return send(res, 413, { error: 'Request too large.' });
       }
-      const { fen, legalMoves, history } = JSON.parse(body);
+      const { fen, legalMoves, history, strategy } = JSON.parse(body);
       if (typeof fen !== 'string' || !Array.isArray(legalMoves) || !legalMoves.length || !Array.isArray(history)) return send(res, 400, { error: 'Invalid chess position.' });
-      const prompt = `You are playing chess as Black against a strong human. Choose the strongest legal move you can. Return exactly one UCI move (examples: e7e5, e7e8q), with no punctuation or explanation. Current FEN: ${fen}\nLegal moves in UCI: ${legalMoves.join(', ')}\nMove history in UCI: ${history.join(' ')}`;
+      const prompt = `You are Black in a serious chess game. Choose a strong practical move against an opponent who may range from intermediate to advanced; do not handicap or intentionally blunder. Check forcing moves, hanging pieces, king safety, material, center control, development, and the opponent's best reply. Keep a coherent strategic plan across turns; continue the prior plan if sound, otherwise update it. Give only a brief public plan (one sentence, no chain-of-thought). Select only a legal move. Return JSON exactly as {"move":"e7e5","plan":"Improve the knight and pressure the center."}.\nPosition (FEN): ${fen}\nLegal UCI moves: ${legalMoves.join(', ')}\nRecent UCI history: ${history.slice(-16).join(' ')}\nPrior strategic plan: ${typeof strategy === 'string' ? strategy.slice(0, 180) : 'None yet'}`;
       const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { thinkingConfig: { thinkingLevel: 'high' }, temperature: 0.1 } }),
-        signal: AbortSignal.timeout(45_000)
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { thinkingConfig: { thinkingLevel: 'low' }, temperature: 0.1, maxOutputTokens: 192, responseMimeType: 'application/json' } }),
+        signal: AbortSignal.timeout(60_000)
       });
       const data = await upstream.json();
       if (!upstream.ok) return send(res, upstream.status, { error: data.error?.message || 'Gemini could not choose a move.' });
-      const move = (data.candidates?.[0]?.content?.parts || []).map(part => part.text || '').join('').trim().match(/[a-h][1-8][a-h][1-8][qrbn]?/i)?.[0]?.toLowerCase();
+      const raw = (data.candidates?.[0]?.content?.parts || []).map(part => part.text || '').join('').trim();
+      let output = {};
+      try { output = JSON.parse(raw); } catch {}
+      const move = (typeof output.move === 'string' ? output.move : raw.match(/[a-h][1-8][a-h][1-8][qrbn]?/i)?.[0])?.toLowerCase();
       if (!move || !legalMoves.includes(move)) return send(res, 502, { error: 'Gemini returned an invalid move. Please try again.' });
-      return send(res, 200, { move, model });
+      const nextStrategy = typeof output.plan === 'string' ? output.plan.replace(/[<>]/g, '').slice(0, 180) : '';
+      return send(res, 200, { move, strategy: nextStrategy, model });
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'Method not allowed.' });
     const relative = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));

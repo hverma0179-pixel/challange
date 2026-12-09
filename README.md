@@ -17,4 +17,4 @@ No npm packages are needed. The chess rules library is loaded from jsDelivr in t
 
 The app uses the `PORT` value supplied by Render. Keep the API key in Render's environment settings; never add it to `script.js` or commit `.env`.
 
-The model defaults to `gemini-3.8-flash` with `high` thinking. You can change `GEMINI_MODEL` in Render's environment settings if needed. Gemini is a general model, so high thinking does not guarantee grandmaster chess strength. Free-tier quotas and model availability are controlled by Google.
+The model defaults to `gemini-4-hydrogen` with `low` thinking for faster moves. Gemini does all move selection and returns a short strategic plan; the next API request includes that plan for continuity. The browser only validates and plays the returned move. The prompt asks Gemini to check forcing moves, hanging pieces, king safety, material, center control, development, and the opponent's best reply. The five-second display is a response target, not a hard timeout: actual API latency depends on Google's service and network. Free-tier quotas and model availability are controlled by Google.

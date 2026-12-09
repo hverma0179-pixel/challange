@@ -11,12 +11,16 @@ const turnEl = document.querySelector('#turn-indicator');
 const moveCount = document.querySelector('#move-count');
 const sidePanel = document.querySelector('.side-panel');
 const toast = document.querySelector('#toast');
+const planText = document.querySelector('#plan-text');
 let selected = null;
 let targets = [];
 let lastMove = null;
 let waiting = false;
 let requestId = 0;
 let aiError = '';
+let aiReplyNote = '';
+let activeController = null;
+let strategy = '';
 let toastTimer;
 
 function render() {
@@ -57,26 +61,34 @@ function onSquare(square) {
 
 async function requestAiMove() {
   const thisRequest = ++requestId;
+  const controller = new AbortController();
+  activeController = controller;
   aiError = ''; document.querySelector('#retry').hidden = true;
+  document.querySelector('#thinking-meter').hidden = false;
   waiting = true; sidePanel.classList.add('thinking');
   status.textContent = 'Gemini is thinking'; note.textContent = 'Searching for its strongest legal move…'; turnEl.textContent = 'GEMINI TO MOVE'; render();
   try {
     const legalMoves = game.moves({ verbose: true }).map(move => `${move.from}${move.to}${move.promotion || ''}`);
     const history = game.history({ verbose: true }).map(move => `${move.from}${move.to}${move.promotion || ''}`);
-    const response = await fetch('/api/move', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fen: game.fen(), legalMoves, history }) });
+    const response = await fetch('/api/move', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fen: game.fen(), legalMoves, history, strategy }), signal: controller.signal });
     const result = await response.json();
     if (thisRequest !== requestId) return;
     if (!response.ok) throw new Error(result.error || 'Gemini could not respond.');
     const move = game.move({ from: result.move.slice(0,2), to: result.move.slice(2,4), promotion: result.move[4] || 'q' });
     if (!move) throw new Error('Gemini returned a move that is not legal here.');
     lastMove = [move.from, move.to];
+    strategy = typeof result.strategy === 'string' ? result.strategy : '';
+    planText.textContent = strategy || 'Gemini chose a move without a plan note.';
+    aiReplyNote = 'Gemini played. Your move.';
   } catch (error) {
     if (thisRequest !== requestId) return;
     aiError = error.message; document.querySelector('#retry').hidden = false;
     showToast(error.message);
   } finally {
-    if (thisRequest !== requestId) return;
-    waiting = false; sidePanel.classList.remove('thinking'); render();
+    if (thisRequest === requestId) {
+      activeController = null;
+      waiting = false; document.querySelector('#thinking-meter').hidden = true; sidePanel.classList.remove('thinking'); render();
+    }
   }
 }
 
@@ -98,11 +110,11 @@ function renderStatus() {
   else if (game.isDraw()) { status.textContent = 'Draw'; note.textContent = 'The game is over.'; turnEl.textContent = 'GAME OVER'; }
   else if (waiting) { status.textContent = 'Gemini is thinking'; note.textContent = 'Searching for its strongest legal move…'; turnEl.textContent = 'GEMINI TO MOVE'; }
   else if (aiError && game.turn() === 'b') { status.textContent = 'Gemini needs another try'; note.textContent = aiError; turnEl.textContent = 'GEMINI TO MOVE'; }
-  else { status.textContent = game.isCheck() ? 'Check!' : 'Your turn'; note.textContent = game.isCheck() ? 'Your king is in check.' : 'Choose a white piece to move.'; turnEl.textContent = 'WHITE TO MOVE'; }
+  else { status.textContent = game.isCheck() ? 'Check!' : 'Your turn'; note.textContent = game.isCheck() ? 'Your king is in check.' : (aiReplyNote || 'Choose a white piece to move.'); turnEl.textContent = 'WHITE TO MOVE'; }
 }
 
 function showToast(message) { toast.textContent = message; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 4000); }
 
 document.querySelector('#retry').addEventListener('click', requestAiMove);
-document.querySelector('#new-game').addEventListener('click', () => { requestId++; aiError = ''; document.querySelector('#retry').hidden = true; game.reset(); selected = null; targets = []; lastMove = null; waiting = false; sidePanel.classList.remove('thinking'); render(); });
+document.querySelector('#new-game').addEventListener('click', () => { requestId++; activeController?.abort(); activeController = null; aiError = ''; aiReplyNote = ''; strategy = ''; planText.textContent = 'Its plan will appear after the first move.'; document.querySelector('#retry').hidden = true; document.querySelector('#thinking-meter').hidden = true; game.reset(); selected = null; targets = []; lastMove = null; waiting = false; sidePanel.classList.remove('thinking'); render(); });
 render();
